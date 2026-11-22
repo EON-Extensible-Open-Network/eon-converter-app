@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-FileCopyrightText: 2026 EON contributors
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EON Converter</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <img src="icon.png" alt="" width="22" height="22">
+      <span data-tauri-drag-region data-i18n="app.name">EON Converter</span>
+    </div>
+    <div class="title-actions" data-tauri-drag-region>
+      <button type="button" id="add-files" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-file-plus"></use></svg><span data-i18n="add.files">Add files</span></button>
+      <button type="button" id="add-folder" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder-plus"></use></svg><span data-i18n="add.folder">Add a folder</span></button>
+    </div>
+    <div class="title-end">
+      <button type="button" id="open-settings" class="ghost icon-only" data-i18n-label="settings.open" aria-label="Settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-settings-2"></use></svg></button>
+      <div class="window-controls">
+        <button type="button" id="win-min" class="ghost" data-i18n-label="window.minimize" aria-label="Minimize"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg></button>
+        <button type="button" id="win-max" class="ghost" data-i18n-label="window.maximize" aria-label="Maximize"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+        <button type="button" id="win-close" class="ghost close" data-i18n-label="window.close" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <main class="files" id="files" aria-labelledby="files-title">
+      <div class="files-head" id="files-head" hidden>
+        <div class="files-title">
+          <h1 id="files-title" data-i18n="files.title">Files</h1>
+          <span id="files-count" class="count"></span>
+        </div>
+        <div class="files-tools">
+          <button type="button" id="clear-done" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-check"></use></svg><span data-i18n="files.clear">Clear finished</span></button>
+          <button type="button" id="convert-all" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-right-left"></use></svg><span data-i18n="files.convertAll">Convert all</span></button>
+        </div>
+      </div>
+
+      <section class="empty" id="empty" aria-labelledby="empty-title">
+        <svg class="empty-route" viewBox="0 0 520 120" aria-hidden="true">
+          <path class="empty-line" d="M60 80 C 170 80, 200 40, 260 40 S 350 80, 460 80"/>
+          <circle class="dot a" cx="60" cy="80" r="16"/>
+          <rect class="node" x="250" y="30" width="20" height="20" rx="4" transform="rotate(45 260 40)"/>
+          <circle class="dot b" cx="460" cy="80" r="16"/>
+        </svg>
+        <h2 id="empty-title" data-i18n="empty.title">Drop files or folders here</h2>
+        <p data-i18n="empty.body">Every format a file can become is listed, with the way it gets there.</p>
+        <div class="empty-actions">
+          <button type="button" id="empty-files" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-file-plus"></use></svg><span data-i18n="add.files">Add files</span></button>
+          <button type="button" id="empty-folder" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder-plus"></use></svg><span data-i18n="add.folder">Add a folder</span></button>
+        </div>
+        <p class="small muted" data-i18n="empty.note">Nothing leaves this computer. A program a format needs is fetched once, the first time.</p>
+      </section>
+
+      <ul class="list" id="list" role="listbox" data-i18n-label="files.title" aria-label="Files" hidden></ul>
+
+      <div class="veil" id="veil" hidden>
+        <div class="veil-box">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-down-to-line"></use></svg>
+          <span data-i18n="drop.here">Drop to add</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="deck" id="deck" aria-labelledby="deck-name" hidden>
+      <div class="deck-head">
+        <div class="glyph" id="deck-glyph"></div>
+        <div class="deck-title">
+          <h2 id="deck-name"></h2>
+          <p class="muted" id="deck-format"></p>
+        </div>
+        <button type="button" id="deck-close" class="ghost icon-only" data-i18n-label="deck.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="deck-target-label" data-i18n="deck.convertTo">Convert to</span>
+        <button type="button" id="deck-target" class="target-button big" aria-haspopup="dialog" aria-labelledby="deck-target-label deck-target" data-i18n="target.choose">Choose a format</button>
+      </div>
+
+      <figure class="route-figure" id="route-figure" hidden>
+        <div class="route big" id="route-big"></div>
+        <figcaption id="route-note" class="route-note"></figcaption>
+      </figure>
+
+      <div class="deck-state" id="deck-state" role="status"></div>
+
+      <fieldset class="segmented" id="quality" hidden>
+        <legend data-i18n="quality.label">Quality</legend>
+        <label><input type="radio" name="quality" value="high" aria-labelledby="q-high"><span id="q-high" data-i18n="quality.high">High</span></label>
+        <label><input type="radio" name="quality" value="balanced" aria-labelledby="q-balanced"><span id="q-balanced" data-i18n="quality.balanced">Balanced</span></label>
+        <label><input type="radio" name="quality" value="small" aria-labelledby="q-small"><span id="q-small" data-i18n="quality.small">Small</span></label>
+      </fieldset>
+
+      <div class="field-pair" id="motion-options" hidden>
+        <div class="field">
+          <label class="field-label" for="opt-width" data-i18n="options.width">Width</label>
+          <select id="opt-width">
+            <option value="" data-i18n="options.original">As it is</option>
+            <option value="320">320 px</option>
+            <option value="480">480 px</option>
+            <option value="640">640 px</option>
+            <option value="960">960 px</option>
+            <option value="1280">1280 px</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="opt-fps" data-i18n="options.fps">Frames a second</label>
+          <select id="opt-fps">
+            <option value="" data-i18n="options.auto">Chosen for the size</option>
+            <option value="10">10</option>
+            <option value="15">15</option>
+            <option value="24">24</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="output.label">Save to</span>
+        <div class="folder-row">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder"></use></svg>
+          <span class="path" id="output-name"></span>
+          <button type="button" id="output-change" class="ghost small-btn" data-i18n="output.change">Change</button>
+          <button type="button" id="output-beside" class="ghost small-btn" data-i18n="output.beside" hidden>Beside the original</button>
+        </div>
+      </div>
+
+      <div class="deck-actions" id="deck-actions">
+        <button type="button" id="act-convert" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-arrow-right-left"></use></svg><span data-i18n="act.convert">Convert</span></button>
+        <button type="button" id="act-stop" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-square"></use></svg><span data-i18n="act.stop">Stop</span></button>
+        <button type="button" id="act-retry" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-rotate-ccw"></use></svg><span data-i18n="act.retry">Try again</span></button>
+        <button type="button" id="act-open" class="primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-external-link"></use></svg><span data-i18n="act.open">Open</span></button>
+        <button type="button" id="act-show" class="secondary"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-folder-open"></use></svg><span data-i18n="act.show">Show in folder</span></button>
+        <button type="button" id="act-remove" class="ghost"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-trash-2"></use></svg><span data-i18n="act.remove">Remove from list</span></button>
+      </div>
+      <button type="button" id="act-family" class="ghost family-btn" hidden data-i18n="deck.family">The same for every file of this kind</button>
+    </aside>
+  </div>
+
+  <div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title" hidden>
+    <div class="picker-head">
+      <h2 id="picker-title" class="sr-only" data-i18n="picker.title">Choose a format</h2>
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"></use></svg>
+      <input id="picker-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="picker-list" spellcheck="false" autocomplete="off" data-i18n-label="picker.search" aria-label="Find a format" data-i18n-placeholder="picker.placeholder">
+      <kbd class="hint" aria-hidden="true">Esc</kbd>
+    </div>
+    <div class="picker-list" id="picker-list" role="listbox" data-i18n-label="picker.title" aria-label="Formats"></div>
+    <p class="picker-empty muted" id="picker-empty" hidden data-i18n="picker.none">No format by that name can be reached from this file.</p>
+  </div>
+
+  <dialog class="panel" id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="panel-head">
+        <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
+        <button type="submit" class="ghost icon-only" data-i18n-label="settings.close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-x"></use></svg></button>
+      </div>
+      <section>
+        <div class="field-grid">
+          <label for="set-theme" data-i18n="settings.theme">Appearance</label>
+          <select id="set-theme">
+            <option value="system" data-i18n="settings.theme.system">As the system</option>
+            <option value="dark" data-i18n="settings.theme.dark">Dark</option>
+            <option value="light" data-i18n="settings.theme.light">Light</option>
+          </select>
+          <label for="set-language" data-i18n="settings.language">Language</label>
+          <select id="set-language">
+            <option value="" data-i18n="settings.language.system">As the system</option>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+      </section>
+      <section>
+        <h3 data-i18n="settings.engines">Conversion programs</h3>
+        <p class="small muted" data-i18n="settings.engines.note">Fetched from each project's own release the first time a format needs them, and checked against a pinned fingerprint before they run.</p>
+        <ul class="engine-list" id="engine-list"></ul>
+      </section>
+      <p class="about muted" id="about"></p>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
