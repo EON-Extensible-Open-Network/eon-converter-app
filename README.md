@@ -52,3 +52,22 @@ converting files only with the core's built-in conversions, so nothing is fetche
 `EON_CONVERTER_DATA` gives a run its own data folder.
 
 Licence: `GPL-3.0-or-later` with the EON Module ABI Exception (`LICENSE-EXCEPTION.md`).
+
+## Code signing policy
+
+Windows releases are to carry **free code signing provided by
+[SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org)**. The application is pending; until it is
+accepted the files are unsigned, Windows may warn about them, and `SHA256SUMS.txt` in each
+release is how to check a download.
+
+- **Committers and reviewers:** [SadikArici42](https://github.com/SadikArici42), the
+  maintainer. A change from anyone else is reviewed before it is merged.
+- **Approvers:** [SadikArici42](https://github.com/SadikArici42) approves every signing
+  request by hand.
+- **What is signed:** only EON's own executables, built by this repository's `release`
+  workflow on GitHub-hosted runners from a tagged commit. Third-party libraries shipped
+  beside them are not signed by us.
+- **Privacy:** this program will not transfer any information to other networked systems
+  unless specifically requested by the user or the person installing or operating it. No
+  telemetry, no analytics. The built-in conversions contact nothing. A conversion that needs FFmpeg, Pandoc, Typst, PDFium or ImageMagick fetches that engine once from its publisher, and the window says so first.
