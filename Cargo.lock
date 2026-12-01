@@ -1104,7 +1104,7 @@ dependencies = [
 
 [[package]]
 name = "eon-converter"
-version = "0.0.0-alpha"
+version = "0.0.1-alpha"
 dependencies = [
  "eon-converter-core",
  "serde",
